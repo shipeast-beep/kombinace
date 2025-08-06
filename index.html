@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generátor kombinací kódu</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+      background-color: #f2f2f2;
+      color: #222;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    label, input, button {
+      display: block;
+      margin-top: 10px;
+      font-size: 1rem;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    input[type="number"], input[type="text"] {
+      padding: 8px;
+      margin-bottom: 10px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+    }
+    button {
+      padding: 10px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #output {
+      margin-top: 20px;
+      background-color: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      max-height: 60vh;
+      overflow-y: auto;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+    }
+    .combo {
+      display: flex;
+      align-items: center;
+      margin: 5px 0;
+      font-family: monospace;
+    }
+    .combo input[type="checkbox"] {
+      margin-right: 10px;
+    }
+    #single-view {
+      display: none;
+      font-size: 10vw;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 50px;
+      word-break: break-word;
+    }
+    #single-controls {
+      display: none;
+      text-align: center;
+      margin-top: 20px;
+    }
+    #single-controls button {
+      width: 45%;
+      margin: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Generátor kombinací kódu</h1>
+
+  <label for="length">Počet míst kódu:</label>
+  <input type="number" id="length" min="1" max="10" value="4">
+
+  <label for="digits">Povolené číslice (např. 012345):</label>
+  <input type="text" id="digits" value="0123456789">
+
+  <button onclick="generateCombinations()">Generuj kombinace</button>
+  <button onclick="toggleSingleView()">Zobrazit jednotlivě</button>
+
+  <div id="output"></div>
+  <div id="single-view"></div>
+  <div id="single-controls">
+    <button onclick="previousCombo()">Předchozí</button>
+    <button onclick="nextCombo()">Další</button>
+  </div>
+
+  <script>
+    let combinations = [];
+    let currentIndex = 0;
+    let singleMode = false;
+
+    function generateCombinations() {
+      const length = parseInt(document.getElementById('length').value);
+      const digits = document.getElementById('digits').value;
+      const output = document.getElementById('output');
+      output.innerHTML = '';
+      document.getElementById('single-view').style.display = 'none';
+      document.getElementById('single-controls').style.display = 'none';
+      combinations = [];
+
+      if (!digits || length < 1) {
+        output.innerText = 'Zadej platný počet míst a číslice.';
+        return;
+      }
+
+      function buildCombo(prefix, depth) {
+        if (depth === 0) {
+          combinations.push(prefix);
+          return;
+        }
+        for (let i = 0; i < digits.length; i++) {
+          buildCombo(prefix + digits[i], depth - 1);
+        }
+      }
+
+      buildCombo('', length);
+
+      if (combinations.length > 10000) {
+        output.innerText = 'Příliš mnoho kombinací (>' + combinations.length + '). Zadej menší počet míst nebo méně číslic.';
+        return;
+      }
+
+      const list = document.createElement('div');
+      combinations.forEach(combo => {
+        const div = document.createElement('div');
+        div.className = 'combo';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.id = combo;
+        const label = document.createElement('label');
+        label.htmlFor = combo;
+        label.textContent = combo;
+        div.appendChild(checkbox);
+        div.appendChild(label);
+        list.appendChild(div);
+      });
+      output.appendChild(list);
+    }
+
+    function toggleSingleView() {
+      if (combinations.length === 0) return;
+      singleMode = !singleMode;
+      document.getElementById('output').style.display = singleMode ? 'none' : 'block';
+      document.getElementById('single-view').style.display = singleMode ? 'block' : 'none';
+      document.getElementById('single-controls').style.display = singleMode ? 'block' : 'none';
+      currentIndex = 0;
+      if (singleMode) showCombo();
+    }
+
+    function showCombo() {
+      document.getElementById('single-view').textContent = combinations[currentIndex];
+    }
+
+    function nextCombo() {
+      if (currentIndex < combinations.length - 1) {
+        currentIndex++;
+        showCombo();
+      }
+    }
+
+    function previousCombo() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        showCombo();
+      }
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (!singleMode) return;
+      if (e.key === 'Enter') nextCombo();
+      if (e.key === 'ArrowLeft') previousCombo();
+      if (e.key === 'ArrowRight') nextCombo();
+    });
+  </script>
+</body>
+</html>
